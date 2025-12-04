@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}My Appointments - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check me-2"></i>My Appointments</h2>
+        <div>
+            <a href="?status=all" class="btn btn-{{ 'primary' if status_filter == 'all' else 'outline-primary' }} btn-sm">All</a>
+            <a href="?status=Scheduled" class="btn btn-{{ 'warning' if status_filter == 'Scheduled' else 'outline-warning' }} btn-sm">Scheduled</a>
+            <a href="?status=Completed" class="btn btn-{{ 'success' if status_filter == 'Completed' else 'outline-success' }} btn-sm">Completed</a>
+            <a href="?status=Cancelled" class="btn btn-{{ 'secondary' if status_filter == 'Cancelled' else 'outline-secondary' }} btn-sm">Cancelled</a>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Patient</th>
+                            <th>Date & Time</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in appointments %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <a href="{{ url_for('doctor.view_patient', id=appt.patient.id) }}">
+                                    <strong>{{ appt.patient.user.full_name }}</strong>
+                                </a>
+                                <br><small class="text-muted">{{ appt.patient.phone or 'No phone' }}</small>
+                            </td>
+                            <td>{{ appt.appointment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ appt.reason or '-' }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if appt.status == 'Completed' else 'warning' if appt.status == 'Scheduled' else 'secondary' }}">
+                                    {{ appt.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if appt.status == 'Scheduled' %}
+                                <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#completeModal{{ appt.id }}">
+                                    <i class="bi bi-check-circle"></i> Complete
+                                </button>
+                                <form action="{{ url_for('doctor.cancel_appointment', id=appt.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel this appointment?')">
+                                        <i class="bi bi-x-circle"></i>
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        
+                        <!-- Complete Modal -->
+                        <div class="modal fade" id="completeModal{{ appt.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <form action="{{ url_for('doctor.complete_appointment', id=appt.id) }}" method="POST">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Complete Appointment</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p><strong>Patient:</strong> {{ appt.patient.user.full_name }}</p>
+                                            <div class="mb-3">
+                                                <label for="notes{{ appt.id }}" class="form-label">Notes (optional)</label>
+                                                <textarea class="form-control" id="notes{{ appt.id }}" name="notes" rows="3"></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <button type="submit" class="btn btn-success">Mark as Completed</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                <i class="bi bi-calendar-x display-4 d-block mb-2"></i>
+                                No appointments found
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

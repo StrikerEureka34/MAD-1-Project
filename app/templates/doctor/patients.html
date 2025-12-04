@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Patients - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people me-2"></i>My Patients</h2>
+        <span class="badge bg-primary fs-6">{{ patients|length }} Patients</span>
+    </div>
+    
+    <div class="row g-4">
+        {% for patient in patients %}
+        <div class="col-md-4 col-lg-3">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div class="avatar-placeholder bg-primary text-white rounded-circle mx-auto mb-3"
+                         style="width: 60px; height: 60px; line-height: 60px; font-size: 1.5rem;">
+                        {{ patient.user.full_name[0] }}
+                    </div>
+                    <h5 class="card-title">{{ patient.user.full_name }}</h5>
+                    <p class="text-muted small mb-2">{{ patient.user.email }}</p>
+                    <div class="d-flex justify-content-center gap-2 mb-3">
+                        {% if patient.blood_group %}
+                        <span class="badge bg-danger">{{ patient.blood_group }}</span>
+                        {% endif %}
+                        {% if patient.gender %}
+                        <span class="badge bg-secondary">{{ patient.gender }}</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('doctor.view_patient', id=patient.id) }}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="bi bi-eye me-1"></i>View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="bi bi-people display-4 d-block mb-3"></i>
+                    <p>No patients yet. Patients who have appointments with you will appear here.</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

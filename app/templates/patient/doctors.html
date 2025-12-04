@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Find Doctors - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people me-2"></i>Our Doctors</h2>
+        <div>
+            <select class="form-select d-inline-block w-auto" onchange="window.location.href='?department=' + this.value">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if selected_department == dept.id %}selected{% endif %}>
+                    {{ dept.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        {% for doctor in doctors %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 doctor-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="avatar-placeholder bg-primary text-white rounded-circle me-3"
+                             style="width: 60px; height: 60px; line-height: 60px; font-size: 1.5rem; text-align: center;">
+                            {{ doctor.user.full_name[0] }}
+                        </div>
+                        <div>
+                            <h5 class="mb-0">{{ doctor.user.full_name }}</h5>
+                            <span class="badge bg-info">{{ doctor.department.name }}</span>
+                        </div>
+                    </div>
+                    
+                    <ul class="list-unstyled mb-3">
+                        {% if doctor.qualification %}
+                        <li class="mb-1">
+                            <i class="bi bi-mortarboard text-muted me-2"></i>{{ doctor.qualification }}
+                        </li>
+                        {% endif %}
+                        {% if doctor.specialization %}
+                        <li class="mb-1">
+                            <i class="bi bi-award text-muted me-2"></i>{{ doctor.specialization }}
+                        </li>
+                        {% endif %}
+                        {% if doctor.experience %}
+                        <li class="mb-1">
+                            <i class="bi bi-clock text-muted me-2"></i>{{ doctor.experience }} experience
+                        </li>
+                        {% endif %}
+                        <li class="mb-1">
+                            <i class="bi bi-currency-dollar text-muted me-2"></i>Consultation: ${{ doctor.consultation_fee }}
+                        </li>
+                    </ul>
+                    
+                    <a href="{{ url_for('patient.book_appointment') }}?doctor={{ doctor.id }}" class="btn btn-primary w-100">
+                        <i class="bi bi-calendar-plus me-1"></i>Book Appointment
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="bi bi-people display-4 d-block mb-3"></i>
+                    <p>No doctors found in this department</p>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

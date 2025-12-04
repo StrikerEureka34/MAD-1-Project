@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="dashboard-content">
+    <div class="container-fluid">
+        <!-- Page Header -->
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-speedometer2 me-2 text-accent"></i>Admin Dashboard</h1>
+                <p class="text-muted mb-0">Welcome back, {{ current_user.full_name }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('admin.add_doctor') }}" class="btn btn-primary">
+                    <i class="bi bi-plus me-1"></i>Add Doctor
+                </a>
+            </div>
+        </div>
+        
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card doctors">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Total Doctors</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_doctors }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-person-badge"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <a href="{{ url_for('admin.manage_doctors') }}" class="text-accent text-decoration-none small">
+                            View all <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card patients">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Total Patients</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_patients }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <a href="{{ url_for('admin.manage_patients') }}" class="text-accent-secondary text-decoration-none small">
+                            View all <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card appointments">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Total Appointments</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_appointments }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <a href="{{ url_for('admin.manage_appointments') }}" class="text-accent text-decoration-none small">
+                            View all <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card records">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Departments</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_departments }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-building"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <a href="{{ url_for('admin.manage_departments') }}" class="text-accent text-decoration-none small">
+                            View all <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <div class="card chart-container h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-pie-chart me-2 text-accent"></i>Appointment Status</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="appointmentChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-bar-chart me-2 text-accent"></i>Quick Stats</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-6">
+                                <div class="stat-card doctors p-3 text-center">
+                                    <h4 class="text-accent mb-1">{{ stats.pending_appointments }}</h4>
+                                    <small class="text-muted">Pending Appointments</small>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="stat-card patients p-3 text-center">
+                                    <h4 class="text-accent-secondary mb-1">{{ stats.completed_appointments }}</h4>
+                                    <small class="text-muted">Completed Today</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Data -->
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-calendar-event me-2 text-accent"></i>Recent Appointments</h5>
+                        <a href="{{ url_for('admin.manage_appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Patient</th>
+                                        <th>Doctor</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for appt in recent_appointments %}
+                                    <tr>
+                                        <td>{{ appt.patient.user.full_name }}</td>
+                                        <td>{{ appt.doctor.user.full_name }}</td>
+                                        <td>
+                                            <span class="status-badge {{ appt.status|lower }}">
+                                                {{ appt.status }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4">
+                                            <div class="empty-state">
+                                                <i class="bi bi-calendar-x"></i>
+                                                <p class="text-muted mb-0">No appointments yet</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-person-plus me-2 text-accent"></i>Recent Patients</h5>
+                        <a href="{{ url_for('admin.manage_patients') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Blood Group</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for patient in recent_patients %}
+                                    <tr>
+                                        <td>{{ patient.user.full_name }}</td>
+                                        <td>{{ patient.user.email }}</td>
+                                        <td><span class="badge bg-danger">{{ patient.blood_group or 'N/A' }}</span></td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4">
+                                            <div class="empty-state">
+                                                <i class="bi bi-people"></i>
+                                                <p class="text-muted mb-0">No patients yet</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Appointment Status Chart - Dark Theme
+    const ctx = document.getElementById('appointmentChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Scheduled', 'Completed', 'Cancelled'],
+            datasets: [{
+                data: [{{ stats.pending_appointments }}, {{ stats.completed_appointments }}, {{ stats.total_appointments - stats.pending_appointments - stats.completed_appointments }}],
+                backgroundColor: ['#00d4ff', '#00ff88', '#ff4757'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        color: '#b8c5d6'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

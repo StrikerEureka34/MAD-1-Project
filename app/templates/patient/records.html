@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Medical Records - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-file-medical me-2"></i>My Medical Records</h2>
+        <span class="badge bg-primary fs-6">{{ records|length }} Records</span>
+    </div>
+    
+    {% if records %}
+    <div class="row g-4">
+        {% for record in records %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-bold">{{ record.record_date.strftime('%B %d, %Y') }}</span>
+                    <span class="badge bg-info">{{ record.doctor.department.name }}</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ record.diagnosis }}</h5>
+                    <p class="text-muted small mb-2">
+                        <i class="bi bi-person-badge me-1"></i>{{ record.doctor.user.full_name }}
+                    </p>
+                    
+                    {% if record.symptoms %}
+                    <p class="mb-2">
+                        <strong>Symptoms:</strong> 
+                        {{ record.symptoms[:100] + '...' if record.symptoms|length > 100 else record.symptoms }}
+                    </p>
+                    {% endif %}
+                    
+                    {% if record.prescription %}
+                    <p class="mb-0">
+                        <strong>Prescription:</strong> 
+                        {{ record.prescription[:100] + '...' if record.prescription|length > 100 else record.prescription }}
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{{ url_for('patient.view_record', id=record.id) }}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="bi bi-eye me-1"></i>View Details
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5 text-muted">
+            <i class="bi bi-file-medical display-4 d-block mb-3"></i>
+            <p>No medical records found</p>
+            <p class="small">Your medical records will appear here after your doctor appointments.</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

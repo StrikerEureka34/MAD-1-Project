@@ -1,0 +1,670 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Booking Steps Progress -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center booking-steps">
+                        <div class="step active" id="step1-indicator">
+                            <span class="step-number">1</span>
+                            <span class="step-text">Select Department</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" id="step2-indicator">
+                            <span class="step-number">2</span>
+                            <span class="step-text">Choose Doctor</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" id="step3-indicator">
+                            <span class="step-number">3</span>
+                            <span class="step-text">Pick Time Slot</span>
+                        </div>
+                        <div class="step-line"></div>
+                        <div class="step" id="step4-indicator">
+                            <span class="step-number">4</span>
+                            <span class="step-text">Confirm Booking</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1: Department Selection -->
+    <div id="step1" class="booking-step">
+        <div class="row mb-3">
+            <div class="col-12">
+                <h4><i class="bi bi-hospital me-2"></i>Select Department</h4>
+                <p class="text-muted">Choose a medical department for your appointment</p>
+            </div>
+        </div>
+        <div class="row g-4">
+            {% for dept in departments %}
+            <div class="col-md-4 col-lg-3">
+                <div class="card department-card h-100" onclick="selectDepartment({{ dept.id }}, '{{ dept.name }}')" 
+                     data-dept-id="{{ dept.id }}">
+                    <div class="card-body text-center">
+                        <div class="dept-icon mb-3">
+                            {% if 'Cardio' in dept.name %}
+                            <i class="bi bi-heart-pulse fs-1 text-danger"></i>
+                            {% elif 'Neuro' in dept.name %}
+                            <i class="bi bi-cpu fs-1 text-primary"></i>
+                            {% elif 'Ortho' in dept.name %}
+                            <i class="bi bi-person-walking fs-1 text-success"></i>
+                            {% elif 'Pediatr' in dept.name %}
+                            <i class="bi bi-emoji-smile fs-1 text-warning"></i>
+                            {% elif 'Derma' in dept.name %}
+                            <i class="bi bi-hand-index fs-1 text-info"></i>
+                            {% else %}
+                            <i class="bi bi-plus-circle fs-1 text-secondary"></i>
+                            {% endif %}
+                        </div>
+                        <h5 class="card-title">{{ dept.name }}</h5>
+                        <p class="card-text small text-muted">{{ dept.description }}</p>
+                        <span class="badge bg-primary">{{ dept.doctors|length }} Doctor(s)</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Step 2: Doctor Selection -->
+    <div id="step2" class="booking-step d-none">
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h4><i class="bi bi-person-badge me-2"></i>Select Doctor</h4>
+                    <p class="text-muted">Department: <strong id="selected-dept-name"></strong></p>
+                </div>
+                <button class="btn btn-outline-secondary" onclick="goToStep(1)">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </button>
+            </div>
+        </div>
+        <div class="row">
+            <!-- Doctor List -->
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="bi bi-list me-2"></i>Available Doctors</h6>
+                    </div>
+                    <div class="list-group list-group-flush" id="doctors-list">
+                        <!-- Populated via JavaScript -->
+                    </div>
+                </div>
+            </div>
+            <!-- Doctor Details -->
+            <div class="col-lg-7">
+                <div class="card" id="doctor-details-card">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Doctor Details</h6>
+                    </div>
+                    <div class="card-body" id="doctor-details">
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-arrow-left-circle fs-1 mb-3 d-block"></i>
+                            <p>Select a doctor from the list to view details</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Date and Time Selection -->
+    <div id="step3" class="booking-step d-none">
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h4><i class="bi bi-calendar3 me-2"></i>Select Date and Time</h4>
+                    <p class="text-muted">Doctor: <strong id="selected-doctor-name"></strong></p>
+                </div>
+                <button class="btn btn-outline-secondary" onclick="goToStep(2)">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </button>
+            </div>
+        </div>
+        <div class="row">
+            <!-- Date Selection -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h6 class="mb-0"><i class="bi bi-calendar-date me-2"></i>Select Date</h6>
+                    </div>
+                    <div class="card-body">
+                        <input type="date" class="form-control form-control-lg" id="appointment-date" 
+                               onchange="loadTimeSlots()">
+                        <div class="mt-3">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>Available days are highlighted
+                            </small>
+                        </div>
+                        <div id="schedule-info" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Time Slots -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><i class="bi bi-clock me-2"></i>Available Time Slots</h6>
+                        <div class="slot-legend">
+                            <span class="badge bg-success me-1">Available</span>
+                            <span class="badge bg-secondary me-1">Booked</span>
+                            <span class="badge bg-danger">Past</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="time-slots-container">
+                            <div class="text-center text-muted py-4">
+                                <i class="bi bi-calendar-event fs-1 mb-3 d-block"></i>
+                                <p>Select a date to view available time slots</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Confirmation -->
+    <div id="step4" class="booking-step d-none">
+        <div class="row mb-3">
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <div>
+                    <h4><i class="bi bi-check-circle me-2"></i>Confirm Appointment</h4>
+                    <p class="text-muted">Review and confirm your booking details</p>
+                </div>
+                <button class="btn btn-outline-secondary" onclick="goToStep(3)">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </button>
+            </div>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <form method="POST" action="{{ url_for('patient.book_appointment') }}" id="booking-form">
+                    <input type="hidden" name="doctor_id" id="form-doctor-id">
+                    <input type="hidden" name="appointment_date" id="form-appointment-date">
+                    <input type="hidden" name="appointment_time" id="form-appointment-time">
+                    
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="bi bi-clipboard-check me-2"></i>Appointment Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="summary-item">
+                                        <label class="text-muted small">Department</label>
+                                        <p class="fw-bold mb-0" id="summary-dept"></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="summary-item">
+                                        <label class="text-muted small">Doctor</label>
+                                        <p class="fw-bold mb-0" id="summary-doctor"></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="summary-item">
+                                        <label class="text-muted small">Date</label>
+                                        <p class="fw-bold mb-0" id="summary-date"></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="summary-item">
+                                        <label class="text-muted small">Time</label>
+                                        <p class="fw-bold mb-0" id="summary-time"></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="summary-item">
+                                        <label class="text-muted small">Consultation Fee</label>
+                                        <p class="fw-bold mb-0 text-success" id="summary-fee"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <hr class="my-4">
+                            
+                            <div class="mb-4">
+                                <label for="reason" class="form-label">
+                                    <i class="bi bi-chat-text me-1"></i>Reason for Visit (Optional)
+                                </label>
+                                <textarea class="form-control" id="reason" name="reason" rows="3" 
+                                          placeholder="Describe your symptoms or reason for appointment..."
+                                          maxlength="500"></textarea>
+                                <div class="form-text">Maximum 500 characters</div>
+                            </div>
+                            
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success btn-lg flex-grow-1">
+                                    <i class="bi bi-check-circle me-2"></i>Confirm Booking
+                                </button>
+                                <a href="{{ url_for('patient.appointments') }}" class="btn btn-outline-danger btn-lg">
+                                    <i class="bi bi-x-circle me-1"></i>Cancel
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Booking Steps Progress */
+.booking-steps {
+    flex-wrap: wrap;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    opacity: 0.5;
+    transition: all 0.3s ease;
+}
+
+.step.active {
+    opacity: 1;
+}
+
+.step.completed {
+    opacity: 1;
+}
+
+.step.completed .step-number {
+    background-color: #198754;
+}
+
+.step-number {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #0d6efd;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background-color: #dee2e6;
+    margin: 0 10px;
+    min-width: 30px;
+}
+
+/* Department Cards */
+.department-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.department-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    border-color: #0d6efd;
+}
+
+.department-card.selected {
+    border-color: #0d6efd;
+    background-color: #f0f7ff;
+}
+
+.dept-icon {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background-color: #f8f9fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Doctor List */
+.doctor-item {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.doctor-item:hover {
+    background-color: #f0f7ff;
+    border-left-color: #0d6efd;
+}
+
+.doctor-item.active {
+    background-color: #e7f1ff;
+    border-left-color: #0d6efd;
+}
+
+/* Time Slots Grid */
+.time-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 10px;
+}
+
+.time-slot {
+    padding: 12px 8px;
+    text-align: center;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.time-slot.available {
+    background-color: #d1e7dd;
+    color: #0f5132;
+    border: 1px solid #badbcc;
+}
+
+.time-slot.available:hover {
+    background-color: #198754;
+    color: white;
+    transform: scale(1.05);
+}
+
+.time-slot.available.selected {
+    background-color: #198754;
+    color: white;
+}
+
+.time-slot.booked {
+    background-color: #e9ecef;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+
+.time-slot.past {
+    background-color: #f8d7da;
+    color: #842029;
+    cursor: not-allowed;
+    text-decoration: line-through;
+}
+
+/* Summary Items */
+.summary-item {
+    padding: 12px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+}
+
+@media (max-width: 768px) {
+    .step-text {
+        display: none;
+    }
+    
+    .time-slots-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+</style>
+
+<script>
+// Booking State
+var bookingState = {
+    departmentId: null,
+    departmentName: '',
+    doctorId: null,
+    doctorName: '',
+    doctorFee: 0,
+    date: '',
+    time: '',
+    displayTime: ''
+};
+
+// Set minimum date to today
+document.addEventListener('DOMContentLoaded', function() {
+    var dateInput = document.getElementById('appointment-date');
+    var today = new Date().toISOString().split('T')[0];
+    dateInput.min = today;
+});
+
+// Step Navigation
+function goToStep(step) {
+    // Hide all steps
+    var allSteps = document.querySelectorAll('.booking-step');
+    for (var i = 0; i < allSteps.length; i++) {
+        allSteps[i].classList.add('d-none');
+    }
+    
+    // Show target step
+    document.getElementById('step' + step).classList.remove('d-none');
+    
+    // Update progress indicators
+    for (var j = 1; j <= 4; j++) {
+        var indicator = document.getElementById('step' + j + '-indicator');
+        indicator.classList.remove('active', 'completed');
+        
+        if (j < step) {
+            indicator.classList.add('completed');
+        } else if (j === step) {
+            indicator.classList.add('active');
+        }
+    }
+}
+
+// Step 1: Select Department
+function selectDepartment(deptId, deptName) {
+    bookingState.departmentId = deptId;
+    bookingState.departmentName = deptName;
+    
+    // Update UI
+    var cards = document.querySelectorAll('.department-card');
+    for (var i = 0; i < cards.length; i++) {
+        cards[i].classList.remove('selected');
+    }
+    document.querySelector('[data-dept-id="' + deptId + '"]').classList.add('selected');
+    
+    // Load doctors for this department
+    loadDoctors(deptId);
+    
+    // Show department name in step 2
+    document.getElementById('selected-dept-name').textContent = deptName;
+    
+    // Go to step 2
+    setTimeout(function() { goToStep(2); }, 300);
+}
+
+// Load doctors for department
+function loadDoctors(deptId) {
+    var listContainer = document.getElementById('doctors-list');
+    listContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary"></div></div>';
+    
+    fetch('/patient/api/departments/' + deptId + '/doctors')
+        .then(function(response) { return response.json(); })
+        .then(function(doctors) {
+            if (doctors.length === 0) {
+                listContainer.innerHTML = '<div class="text-center py-4 text-muted">No doctors available</div>';
+                return;
+            }
+            
+            var html = '';
+            for (var i = 0; i < doctors.length; i++) {
+                var doc = doctors[i];
+                html += '<a href="javascript:void(0)" class="list-group-item list-group-item-action doctor-item" ';
+                html += 'onclick="selectDoctor(' + doc.id + ', \'' + doc.name.replace(/'/g, "\\'") + '\', ' + doc.fee + ')">';
+                html += '<div class="d-flex justify-content-between align-items-center">';
+                html += '<div><h6 class="mb-1">' + doc.name + '</h6>';
+                html += '<small class="text-muted">' + (doc.qualification || '') + '</small></div>';
+                html += '<span class="badge bg-success">$' + doc.fee + '</span></div>';
+                html += '<small class="text-primary"><i class="bi bi-briefcase me-1"></i>' + doc.experience + ' experience</small></a>';
+            }
+            listContainer.innerHTML = html;
+        })
+        .catch(function(error) {
+            listContainer.innerHTML = '<div class="text-center py-4 text-danger">Error loading doctors</div>';
+        });
+    
+    // Reset doctor details
+    document.getElementById('doctor-details').innerHTML = 
+        '<div class="text-center text-muted py-5">' +
+        '<i class="bi bi-arrow-left-circle fs-1 mb-3 d-block"></i>' +
+        '<p>Select a doctor from the list to view details</p></div>';
+}
+
+// Select doctor and show details
+function selectDoctor(doctorId, doctorName, fee) {
+    bookingState.doctorId = doctorId;
+    bookingState.doctorName = doctorName;
+    bookingState.doctorFee = fee;
+    
+    // Update active state
+    var items = document.querySelectorAll('.doctor-item');
+    for (var i = 0; i < items.length; i++) {
+        items[i].classList.remove('active');
+    }
+    event.currentTarget.classList.add('active');
+    
+    // Load doctor details
+    var detailsContainer = document.getElementById('doctor-details');
+    detailsContainer.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary"></div></div>';
+    
+    fetch('/patient/api/doctors/' + doctorId + '/details')
+        .then(function(response) { return response.json(); })
+        .then(function(doc) {
+            var days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+            var availableDays = '';
+            for (var i = 0; i < doc.schedules.length; i++) {
+                if (i > 0) availableDays += ', ';
+                availableDays += days[doc.schedules[i].day_of_week];
+            }
+            
+            var html = '<div class="row">';
+            html += '<div class="col-md-4 text-center mb-3">';
+            html += '<div class="doctor-avatar mb-2">';
+            html += '<i class="bi bi-person-circle" style="font-size: 5rem; color: #0d6efd;"></i></div>';
+            html += '<h5>' + doc.name + '</h5>';
+            html += '<span class="badge bg-primary">' + doc.department + '</span></div>';
+            html += '<div class="col-md-8">';
+            html += '<table class="table table-sm">';
+            html += '<tr><th width="40%"><i class="bi bi-award me-2"></i>Qualification</th>';
+            html += '<td>' + (doc.qualification || 'N/A') + '</td></tr>';
+            html += '<tr><th><i class="bi bi-briefcase me-2"></i>Experience</th>';
+            html += '<td>' + (doc.experience || 'N/A') + '</td></tr>';
+            html += '<tr><th><i class="bi bi-telephone me-2"></i>Phone</th>';
+            html += '<td>' + (doc.phone || 'N/A') + '</td></tr>';
+            html += '<tr><th><i class="bi bi-calendar-check me-2"></i>Available Days</th>';
+            html += '<td>' + (availableDays || 'N/A') + '</td></tr>';
+            html += '<tr><th><i class="bi bi-currency-dollar me-2"></i>Consultation Fee</th>';
+            html += '<td class="text-success fw-bold">$' + doc.fee + '</td></tr></table>';
+            html += '<button class="btn btn-primary w-100 mt-2" onclick="proceedToTimeSlots()">';
+            html += '<i class="bi bi-calendar-plus me-2"></i>Book with this Doctor</button></div></div>';
+            
+            detailsContainer.innerHTML = html;
+        })
+        .catch(function(error) {
+            detailsContainer.innerHTML = '<div class="text-center py-4 text-danger">Error loading details</div>';
+        });
+}
+
+// Proceed to time slot selection
+function proceedToTimeSlots() {
+    if (!bookingState.doctorId) {
+        alert('Please select a doctor first');
+        return;
+    }
+    
+    document.getElementById('selected-doctor-name').textContent = bookingState.doctorName;
+    goToStep(3);
+}
+
+// Load time slots for selected date
+function loadTimeSlots() {
+    var date = document.getElementById('appointment-date').value;
+    if (!date) return;
+    
+    bookingState.date = date;
+    
+    var container = document.getElementById('time-slots-container');
+    container.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-primary"></div></div>';
+    
+    fetch('/patient/api/doctors/' + bookingState.doctorId + '/slots?date=' + date)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.slots.length === 0) {
+                container.innerHTML = 
+                    '<div class="alert alert-warning text-center">' +
+                    '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                    (data.message || 'No slots available for this date. Please select another date.') +
+                    '</div>';
+                return;
+            }
+            
+            var html = '<div class="time-slots-grid">';
+            for (var i = 0; i < data.slots.length; i++) {
+                var slot = data.slots[i];
+                var clickHandler = slot.available ? 'onclick="selectTimeSlot(\'' + slot.time + '\', \'' + slot.display_time + '\')"' : '';
+                html += '<div class="time-slot ' + slot.status + '" ' + clickHandler + ' data-time="' + slot.time + '">';
+                html += slot.display_time + '</div>';
+            }
+            html += '</div>';
+            container.innerHTML = html;
+        })
+        .catch(function(error) {
+            container.innerHTML = '<div class="text-center py-4 text-danger">Error loading slots</div>';
+        });
+}
+
+// Select time slot
+function selectTimeSlot(time, displayTime) {
+    bookingState.time = time;
+    bookingState.displayTime = displayTime;
+    
+    // Update UI
+    var slots = document.querySelectorAll('.time-slot');
+    for (var i = 0; i < slots.length; i++) {
+        slots[i].classList.remove('selected');
+    }
+    document.querySelector('[data-time="' + time + '"]').classList.add('selected');
+    
+    // Update summary and go to confirmation
+    updateSummary();
+    setTimeout(function() { goToStep(4); }, 300);
+}
+
+// Update booking summary
+function updateSummary() {
+    document.getElementById('summary-dept').textContent = bookingState.departmentName;
+    document.getElementById('summary-doctor').textContent = bookingState.doctorName;
+    document.getElementById('summary-date').textContent = formatDate(bookingState.date);
+    document.getElementById('summary-time').textContent = bookingState.displayTime;
+    document.getElementById('summary-fee').textContent = '$' + bookingState.doctorFee;
+    
+    // Set form values
+    document.getElementById('form-doctor-id').value = bookingState.doctorId;
+    document.getElementById('form-appointment-date').value = bookingState.date;
+    document.getElementById('form-appointment-time').value = bookingState.time;
+}
+
+// Format date for display
+function formatDate(dateStr) {
+    var date = new Date(dateStr);
+    var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    return date.toLocaleDateString('en-US', options);
+}
+
+// Form validation
+document.getElementById('booking-form').addEventListener('submit', function(e) {
+    if (!bookingState.doctorId || !bookingState.date || !bookingState.time) {
+        e.preventDefault();
+        alert('Please complete all booking steps');
+        return false;
+    }
+    return true;
+});
+</script>
+{% endblock %}

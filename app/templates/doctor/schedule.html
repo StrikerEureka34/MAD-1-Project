@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}My Schedule - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="dashboard-content">
+    <div class="container-fluid">
+        <!-- Page Header -->
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-calendar-week me-2 text-accent"></i>My Schedule</h1>
+                <p class="text-muted mb-0">Manage your availability for the next 7 days</p>
+            </div>
+            <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Weekly Schedule Form -->
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-clock me-2 text-accent"></i>Weekly Availability</h5>
+                    </div>
+                    <div class="card-body">
+                        <form method="POST" action="{{ url_for('doctor.schedule') }}">
+                            <div class="table-responsive">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Day</th>
+                                            <th>Available</th>
+                                            <th>Start Time</th>
+                                            <th>End Time</th>
+                                            <th>Slot Duration</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set days = [('monday', 'Monday', 0), ('tuesday', 'Tuesday', 1), ('wednesday', 'Wednesday', 2), ('thursday', 'Thursday', 3), ('friday', 'Friday', 4), ('saturday', 'Saturday', 5), ('sunday', 'Sunday', 6)] %}
+                                        {% for day_key, day_name, day_num in days %}
+                                        {% set schedule = schedules.get(day_num) %}
+                                        <tr>
+                                            <td class="fw-bold">{{ day_name }}</td>
+                                            <td>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" 
+                                                           name="{{ day_key }}_available" id="{{ day_key }}_available"
+                                                           {{ 'checked' if schedule else '' }}
+                                                           onchange="toggleDayFields('{{ day_key }}', this.checked)">
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <input type="time" class="form-control form-control-sm" 
+                                                       name="{{ day_key }}_start" id="{{ day_key }}_start"
+                                                       value="{{ schedule.start_time if schedule else '09:00' }}"
+                                                       {{ '' if schedule else 'disabled' }}>
+                                            </td>
+                                            <td>
+                                                <input type="time" class="form-control form-control-sm" 
+                                                       name="{{ day_key }}_end" id="{{ day_key }}_end"
+                                                       value="{{ schedule.end_time if schedule else '17:00' }}"
+                                                       {{ '' if schedule else 'disabled' }}>
+                                            </td>
+                                            <td>
+                                                <select class="form-select form-select-sm" 
+                                                        name="{{ day_key }}_duration" id="{{ day_key }}_duration"
+                                                        {{ '' if schedule else 'disabled' }}>
+                                                    <option value="15" {{ 'selected' if schedule and schedule.slot_duration == 15 else '' }}>15 min</option>
+                                                    <option value="30" {{ 'selected' if schedule and schedule.slot_duration == 30 else '' }}>30 min</option>
+                                                    <option value="45" {{ 'selected' if schedule and schedule.slot_duration == 45 else '' }}>45 min</option>
+                                                    <option value="60" {{ 'selected' if schedule and schedule.slot_duration == 60 else '' }}>60 min</option>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 mt-3">
+                                <button type="reset" class="btn btn-outline-secondary">Reset</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-1"></i>Save Schedule
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Next 7 Days Preview -->
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-calendar-event me-2 text-accent"></i>Next 7 Days</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            {% for day in next_7_days %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0">{{ day.day_name }}</h6>
+                                    <small class="text-muted">{{ day.date.strftime('%d/%m/%Y') }}</small>
+                                </div>
+                                {% if day.schedule %}
+                                <div class="text-end">
+                                    <span class="badge bg-success">Available</span>
+                                    <br>
+                                    <small class="text-muted">{{ day.schedule.start_time }} - {{ day.schedule.end_time }}</small>
+                                </div>
+                                {% else %}
+                                <span class="badge bg-secondary">Unavailable</span>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Info Card -->
+                <div class="card mt-3">
+                    <div class="card-body">
+                        <h6 class="text-accent"><i class="bi bi-info-circle me-1"></i>How it works</h6>
+                        <ul class="small text-muted mb-0">
+                            <li>Set your availability for each day of the week</li>
+                            <li>Patients can only book during your available hours</li>
+                            <li>Slot duration determines appointment length</li>
+                            <li>Changes apply to future appointments only</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function toggleDayFields(day, enabled) {
+    document.getElementById(day + '_start').disabled = !enabled;
+    document.getElementById(day + '_end').disabled = !enabled;
+    document.getElementById(day + '_duration').disabled = !enabled;
+}
+</script>
+{% endblock %}

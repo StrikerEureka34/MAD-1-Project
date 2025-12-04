@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}View Patient - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-person me-2"></i>Patient Details</h2>
+        <a href="{{ url_for('admin.manage_patients') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Patients
+        </a>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Patient Info Card -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <div class="avatar-placeholder bg-primary text-white rounded-circle mx-auto mb-3" 
+                             style="width: 80px; height: 80px; line-height: 80px; font-size: 2rem;">
+                            {{ patient.user.full_name[0] }}
+                        </div>
+                        <h4>{{ patient.user.full_name }}</h4>
+                        <p class="text-muted">{{ patient.user.email }}</p>
+                    </div>
+                    
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Gender</span>
+                            <strong>{{ patient.gender or 'N/A' }}</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Date of Birth</span>
+                            <strong>{{ patient.date_of_birth or 'N/A' }}</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Blood Group</span>
+                            <strong><span class="badge bg-danger">{{ patient.blood_group or 'N/A' }}</span></strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Phone</span>
+                            <strong>{{ patient.phone or 'N/A' }}</strong>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="text-muted">Emergency Contact</span>
+                            <strong>{{ patient.emergency_contact or 'N/A' }}</strong>
+                        </li>
+                        <li class="list-group-item">
+                            <span class="text-muted d-block mb-1">Address</span>
+                            <strong>{{ patient.address or 'N/A' }}</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Appointments & Records -->
+        <div class="col-lg-8">
+            <!-- Appointments -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Appointments ({{ appointments|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Doctor</th>
+                                    <th>Department</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appt in appointments %}
+                                <tr>
+                                    <td>{{ appt.appointment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>{{ appt.doctor.user.full_name }}</td>
+                                    <td>{{ appt.doctor.department.name }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if appt.status == 'Completed' else 'warning' if appt.status == 'Scheduled' else 'secondary' }}">
+                                            {{ appt.status }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">No appointments</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Medical Records -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-file-medical me-2"></i>Medical Records ({{ records|length }})</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Doctor</th>
+                                    <th>Diagnosis</th>
+                                    <th>Treatment</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in records %}
+                                <tr>
+                                    <td>{{ record.record_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>{{ record.doctor.user.full_name }}</td>
+                                    <td>{{ record.diagnosis or '-' }}</td>
+                                    <td>{{ record.treatment[:50] + '...' if record.treatment and record.treatment|length > 50 else record.treatment or '-' }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-3 text-muted">No medical records</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

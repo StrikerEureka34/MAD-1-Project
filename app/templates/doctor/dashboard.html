@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Doctor Dashboard - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="dashboard-content">
+    <div class="container-fluid">
+        <!-- Page Header -->
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="bi bi-speedometer2 me-2 text-accent"></i>Doctor Dashboard</h1>
+                <p class="text-muted mb-0">Welcome, Dr. {{ doctor.user.full_name }}</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('doctor.schedule') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-calendar-week me-1"></i>My Schedule
+                </a>
+                <a href="{{ url_for('doctor.add_record') }}" class="btn btn-primary">
+                    <i class="bi bi-plus me-1"></i>Add Record
+                </a>
+            </div>
+        </div>
+        
+        <!-- Statistics Cards -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card appointments">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Today's Appointments</p>
+                            <h2 class="stat-value mb-0">{{ stats.today_appointments }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-calendar-day"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card records">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Pending</p>
+                            <h2 class="stat-value mb-0">{{ stats.pending_appointments }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card patients">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">Total Appointments</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_appointments }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-calendar-check"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card doctors">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="stat-label mb-1">My Patients</p>
+                            <h2 class="stat-value mb-0">{{ stats.total_patients }}</h2>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row g-4">
+            <!-- Today's Appointments -->
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-calendar-day me-2 text-accent"></i>Today's Appointments</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            {% for appt in todays_appointments %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ appt.patient.user.full_name }}</h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock me-1"></i>{{ appt.appointment_date.strftime('%H:%M') }}
+                                        {% if appt.reason %} | {{ appt.reason }}{% endif %}
+                                    </small>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="status-badge {{ appt.status|lower }}">{{ appt.status }}</span>
+                                    {% if appt.status == 'Scheduled' %}
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('doctor.complete_appointment', id=appt.id) }}" class="btn btn-outline-success" title="Complete">
+                                            <i class="bi bi-check-lg"></i>
+                                        </a>
+                                        <a href="{{ url_for('doctor.cancel_appointment', id=appt.id) }}" class="btn btn-outline-danger" title="Cancel">
+                                            <i class="bi bi-x-lg"></i>
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="list-group-item text-center py-4">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar-x"></i>
+                                    <p class="text-muted mb-0">No appointments for today</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Upcoming Appointments -->
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-calendar-event me-2 text-accent"></i>Upcoming Appointments</h5>
+                        <a href="{{ url_for('doctor.appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            {% for appt in upcoming_appointments %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ appt.patient.user.full_name }}</h6>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar me-1"></i>{{ appt.appointment_date.strftime('%d/%m/%Y %H:%M') }}
+                                    </small>
+                                </div>
+                                <span class="status-badge scheduled">{{ appt.status }}</span>
+                            </div>
+                            {% else %}
+                            <div class="list-group-item text-center py-4">
+                                <div class="empty-state">
+                                    <i class="bi bi-calendar-check"></i>
+                                    <p class="text-muted mb-0">No upcoming appointments</p>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="row g-4 mt-2">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-lightning me-2 text-accent"></i>Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <a href="{{ url_for('doctor.appointments') }}" class="quick-action-card text-decoration-none d-block">
+                                    <div class="action-icon">
+                                        <i class="bi bi-calendar-check"></i>
+                                    </div>
+                                    <h6>View Appointments</h6>
+                                    <p>Manage all appointments</p>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{{ url_for('doctor.my_patients') }}" class="quick-action-card text-decoration-none d-block">
+                                    <div class="action-icon">
+                                        <i class="bi bi-people"></i>
+                                    </div>
+                                    <h6>My Patients</h6>
+                                    <p>View patient list</p>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{{ url_for('doctor.add_record') }}" class="quick-action-card text-decoration-none d-block">
+                                    <div class="action-icon">
+                                        <i class="bi bi-file-medical"></i>
+                                    </div>
+                                    <h6>Add Record</h6>
+                                    <p>Create medical record</p>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{{ url_for('doctor.profile') }}" class="quick-action-card text-decoration-none d-block">
+                                    <div class="action-icon">
+                                        <i class="bi bi-person-gear"></i>
+                                    </div>
+                                    <h6>My Profile</h6>
+                                    <p>Update your info</p>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

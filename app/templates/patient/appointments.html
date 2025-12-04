@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}My Appointments - CureWell Clinic{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check me-2"></i>My Appointments</h2>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('patient.book_appointment') }}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Book Appointment
+            </a>
+            <div>
+                <a href="?status=all" class="btn btn-{{ 'primary' if status_filter == 'all' else 'outline-primary' }} btn-sm">All</a>
+                <a href="?status=Scheduled" class="btn btn-{{ 'warning' if status_filter == 'Scheduled' else 'outline-warning' }} btn-sm">Scheduled</a>
+                <a href="?status=Completed" class="btn btn-{{ 'success' if status_filter == 'Completed' else 'outline-success' }} btn-sm">Completed</a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Doctor</th>
+                            <th>Department</th>
+                            <th>Date & Time</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appt in appointments %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <strong>{{ appt.doctor.user.full_name }}</strong>
+                                <br><small class="text-muted">{{ appt.doctor.qualification or '' }}</small>
+                            </td>
+                            <td><span class="badge bg-info">{{ appt.doctor.department.name }}</span></td>
+                            <td>{{ appt.appointment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ appt.reason or '-' }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if appt.status == 'Completed' else 'warning' if appt.status == 'Scheduled' else 'secondary' }}">
+                                    {{ appt.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if appt.status == 'Scheduled' %}
+                                <form action="{{ url_for('patient.cancel_appointment', id=appt.id) }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Cancel this appointment?')">
+                                        <i class="bi bi-x-circle"></i> Cancel
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">
+                                <i class="bi bi-calendar-x display-4 d-block mb-2"></i>
+                                No appointments found
+                                <br><a href="{{ url_for('patient.book_appointment') }}" class="btn btn-primary mt-3">Book Your First Appointment</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
